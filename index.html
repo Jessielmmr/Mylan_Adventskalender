@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chess Advent Calendar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Inter:wght@400;500;700&display=swap">
+<style>
+:root{
+  --walnut:#1d1410; --walnut-2:#2a1d16; --walnut-3:#3a2a20; --line:#4a372a;
+  --light:#f0d9b5; --dark:#b58863; --gold:#d8b46a; --gold-2:#f3d892;
+  --cream:#f7efe2; --muted:#b9a58f; --ok:#7fb069; --bad:#d0605e;
+  --serif:"Playfair Display",Georgia,"Times New Roman",serif;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --piece:"DejaVu Sans","Segoe UI Symbol","Noto Sans Symbols 2","Arial Unicode MS",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--walnut);color:var(--cream)}
+body{font-family:var(--sans);font-size:16px;line-height:1.5;min-height:100vh;
+  background:
+    radial-gradient(900px 500px at 80% -10%,rgba(216,180,106,.16),transparent 60%),
+    radial-gradient(700px 500px at -10% 110%,rgba(181,136,99,.14),transparent 60%),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.015) 0 2px,transparent 2px 9px),
+    var(--walnut);
+  background-attachment:fixed}
+.wrap{max-width:1000px;margin:0 auto;padding:max(30px,env(safe-area-inset-top)) 18px max(60px,env(safe-area-inset-bottom))}
+
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:18px 30px;margin-bottom:28px}
+.eyebrow{margin:0;font-size:13px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+h1{font-family:var(--serif);font-weight:800;font-size:clamp(40px,7vw,72px);line-height:1;margin:8px 0 12px}
+.lead{margin:0;color:var(--muted);max-width:46ch}
+.score{text-align:right}
+@media (max-width:600px){.score{text-align:left}}
+.score .big{font-family:var(--serif);font-size:44px;line-height:1;color:var(--cream)}
+.score .big small{font-size:22px;color:var(--muted)}
+.score .sub{color:var(--gold);font-weight:500}
+
+/* ---------- Kalender als Schachbrett ---------- */
+.frame{padding:14px;border-radius:14px;background:linear-gradient(145deg,#4b3426,#2b1e16);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 20px 50px rgba(0,0,0,.5)}
+.coords{display:flex;justify-content:space-around;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.1em;padding:0 2px 8px}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);border-radius:6px;overflow:hidden;box-shadow:0 0 0 2px #1a110c}
+@media (max-width:760px){.grid{grid-template-columns:repeat(4,1fr)}}
+@media (max-width:440px){.grid{grid-template-columns:repeat(3,1fr)}}
+.door{position:relative;aspect-ratio:1;border:0;padding:0;margin:0;cursor:pointer;font:inherit;overflow:hidden;
+  background:var(--sq);color:var(--ink);display:grid;place-items:center;transition:filter .15s}
+.door.l{--sq:var(--light);--ink:#6b4a2f}
+.door.d{--sq:var(--dark);--ink:#3b2516}
+.door:focus-visible{outline:3px solid var(--gold-2);outline-offset:-5px;z-index:2}
+.door .num{font-family:var(--serif);font-weight:800;font-size:clamp(30px,6vw,52px);line-height:1;position:relative;z-index:2}
+.door .pc{position:absolute;right:8%;bottom:4%;font-family:var(--piece);font-size:clamp(18px,3.4vw,30px);line-height:1;opacity:.45;z-index:2}
+.door .lk{position:absolute;left:8%;top:8%;width:18px;height:18px;opacity:.55;z-index:2}
+.door.locked{cursor:not-allowed}
+.door.locked .num{opacity:.45}
+.door.ready{box-shadow:inset 0 0 0 4px var(--gold);animation:glow 1.6s ease-in-out infinite}
+.door.ready::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(243,216,146,.55),transparent 70%);animation:breath 1.6s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:inset 0 0 0 6px var(--gold-2)}}
+@keyframes breath{50%{opacity:.25}}
+.door.solved .thumb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.door.solved.has-thumb .num{position:absolute;left:6px;top:6px;font-size:clamp(14px,2.4vw,20px);background:var(--sq);color:var(--ink);border-radius:6px;padding:3px 7px}
+.door.solved.has-thumb .pc{display:none}
+.door .crown{position:absolute;right:6px;top:4px;font-size:18px;z-index:3;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.door:not(.locked):hover{filter:brightness(1.08)}
+.door.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;margin-top:16px;color:var(--muted);font-size:14px}
+.legend span b{font-family:var(--piece);font-weight:400;color:var(--cream);margin-right:4px}
+@media (prefers-reduced-motion:reduce){.door.ready,.door.ready::after{animation:none}}
+
+/* Passwort-Sperre */
+.password-gate{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:20px;background:
+  radial-gradient(700px 500px at 80% -10%,rgba(216,180,106,.18),transparent 60%),var(--walnut)}
+.password-gate[hidden]{display:none!important}
+.password-card{width:min(420px,100%);padding:28px;border:1px solid var(--line);border-radius:18px;background:var(--walnut-2);box-shadow:0 30px 80px rgba(0,0,0,.55);text-align:center}
+.password-card h2{margin:0 0 8px;font-family:var(--serif);font-size:34px}
+.password-card p{margin:0 0 18px;color:var(--muted)}
+.password-card form{display:flex;gap:8px}
+.password-card input{min-width:0;flex:1;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--walnut);color:var(--cream);font:inherit}
+.password-card input:focus{outline:3px solid rgba(216,180,106,.45);border-color:var(--gold)}
+.password-card .btn{background:var(--gold);color:#2a1a10;box-shadow:none}
+.password-error{min-height:24px;margin:10px 0 0!important;color:#f3c9c8!important}
+@media (max-width:440px){.password-card form{flex-direction:column}.password-card .btn{width:100%}}
+
+/* ---------- Dialog ---------- */
+dialog{border:0;padding:0;background:transparent;color:inherit;width:100%;max-width:min(860px,96vw);max-height:96vh}
+dialog::backdrop{background:rgba(12,8,6,.86);backdrop-filter:blur(4px)}
+.card{background:var(--walnut-2);border-radius:18px;overflow:hidden;box-shadow:0 0 0 1px var(--line),0 30px 80px rgba(0,0,0,.6)}
+.card-head{display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.badge{font-family:var(--serif);font-weight:800;font-size:26px;line-height:1;background:var(--light);color:#3b2516;border-radius:10px;padding:8px 12px;min-width:48px;text-align:center}
+.card-head h2{margin:0;font-family:var(--serif);font-weight:600;font-size:clamp(18px,3vw,24px)}
+.close{margin-left:auto;width:42px;height:42px;border-radius:50%;border:0;background:var(--walnut-3);color:var(--cream);font-size:20px;cursor:pointer}
+.close:focus-visible,.btn:focus-visible{outline:3px solid var(--gold-2)}
+
+/* Rätsel */
+.puzzle{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:20px;padding:18px}
+@media (max-width:720px){.puzzle{grid-template-columns:1fr;gap:14px;padding:12px}}
+.board-wrap{width:100%;max-width:min(520px,70vh);margin:0 auto}
+.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border-radius:6px;overflow:hidden;box-shadow:0 0 0 3px #1a110c,0 10px 26px rgba(0,0,0,.45);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.sq{position:relative;display:grid;place-items:center;cursor:pointer;container-type:size}
+.sq.l{background:var(--light)} .sq.d{background:var(--dark)}
+.sq .p{font-family:var(--piece);font-size:82cqh;line-height:1;position:relative;z-index:2;transition:transform .12s}
+.sq .p.w{color:#fffdf8;text-shadow:0 0 1px #000,0 0 1px #000,1px 1px 0 #2a1a10,-1px -1px 0 #2a1a10,1px -1px 0 #2a1a10,-1px 1px 0 #2a1a10,0 3px 4px rgba(0,0,0,.35)}
+.sq .p.b{color:#1b1310;text-shadow:0 0 1px rgba(255,255,255,.35),0 3px 4px rgba(0,0,0,.35)}
+.sq.sel{background:#e7c15a}
+.sq.last.l{background:#e8d77f} .sq.last.d{background:#c3a44c}
+.sq.hint{box-shadow:inset 0 0 0 4px #5aa0e0}
+.sq.mate{background:#d0605e!important}
+.sq .dot{position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(30,20,10,.35);z-index:3;pointer-events:none}
+.sq .ring{position:absolute;inset:6%;border-radius:50%;box-shadow:inset 0 0 0 4px rgba(30,20,10,.38);z-index:3;pointer-events:none}
+.sq .cr{position:absolute;font-size:10px;font-weight:700;color:rgba(40,25,15,.6);z-index:1}
+.sq .cr.f{right:3px;bottom:1px} .sq .cr.r{left:3px;top:1px}
+.sq.d .cr{color:rgba(250,240,225,.7)}
+.side{display:flex;flex-direction:column;gap:12px}
+.task{margin:0;font-family:var(--serif);font-size:22px;line-height:1.25}
+.task small{display:block;font-family:var(--sans);font-size:14px;color:var(--muted);margin-top:6px}
+.msg{min-height:48px;margin:0;padding:10px 12px;border-radius:10px;background:var(--walnut-3);color:var(--cream);font-weight:500}
+.msg.ok{background:rgba(127,176,105,.22);color:#cfe8c2}
+.msg.bad{background:rgba(208,96,94,.2);color:#f3c9c8}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:inherit;font-weight:700;font-size:14px;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;background:var(--walnut-3);color:var(--cream);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.primary{background:var(--gold);color:#2a1a10;box-shadow:none}
+.btn:disabled{opacity:.35;cursor:default}
+
+/* Belohnung */
+.media{position:relative;background:#000;display:grid;place-items:center;min-height:200px}
+.media img,.media video{display:block;max-width:100%;max-height:66vh;width:auto;height:auto}
+.media .missing{padding:50px 24px;text-align:center;color:var(--muted)}
+.media .missing code{color:var(--gold)}
+.gal{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:0;background:rgba(20,14,10,.7);color:var(--cream);font-size:30px;line-height:1;cursor:pointer;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+.gal:disabled{opacity:0;pointer-events:none}
+.gal-prev{left:10px}.gal-next{right:10px}
+.gal-count{position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:center;gap:7px;pointer-events:none}
+.gal-count i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.4)}
+.gal-count i.on{background:var(--gold)}
+.caption{margin:0;padding:6px 20px 4px;font-size:18px;font-weight:500}
+.source{margin:0;padding:14px 20px 0;color:var(--gold);font-family:var(--serif);font-style:italic;font-size:17px}
+.nav{display:flex;justify-content:space-between;gap:10px;padding:14px 18px 18px}
+
+.toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,160%);background:var(--cream);color:#2a1a10;font-weight:700;padding:12px 18px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.5);transition:transform .3s ease;z-index:30;max-width:90vw;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+.testbar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;padding:8px 12px;background:var(--gold);color:#2a1a10;font-weight:600;font-size:14px}
+.testbar select,.testbar button{font:inherit;font-size:14px;border:0;border-radius:8px;padding:5px 10px;background:#2a1a10;color:var(--cream);cursor:pointer}
+</style>
+</head>
+<body>
+<div class="password-gate" id="passwordGate" role="dialog" aria-modal="true" aria-labelledby="passwordTitle">
+  <div class="password-card">
+    <h2 id="passwordTitle">Passwort erforderlich</h2>
+    <p>Bitte gib das Passwort ein, um den Adventskalender zu öffnen.</p>
+    <form id="passwordForm">
+      <input id="passwordInput" type="password" autocomplete="current-password" aria-label="Passwort" required>
+      <button class="btn" type="submit">Öffnen</button>
+    </form>
+    <p class="password-error" id="passwordError" aria-live="polite"></p>
+  </div>
+</div>
+<div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow" id="eyebrow">Advent Calendar</p>
+      <h1 id="fuer">For you</h1>
+    </div>
+    <div class="score"><div class="big"><span id="solvedN">0</span><small> / 24</small></div><div class="sub" id="todayInfo">solved</div></div>
+  </header>
+
+  <div class="frame">
+    <main class="grid" id="grid" aria-label="Advent calendar doors"></main>
+  </div>
+  <div class="legend">
+    <span><b>♟&#xFE0E;</b>easy</span>
+    <span><b>♞&#xFE0E;</b>medium</span>
+    <span><b>♛&#xFE0E;</b>hard</span>
+  </div>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <div class="card">
+    <div class="card-head">
+      <span class="badge" id="dlgBadge">1</span>
+      <h2 id="dlgTitle">December 1</h2>
+      <button class="close" id="closeBtn" aria-label="Close">✕</button>
+    </div>
+
+    <section id="puzzleView" class="puzzle">
+      <div class="board-wrap"><div class="board" id="board" role="grid" aria-label="Chessboard"></div></div>
+      <div class="side">
+        <p class="task" id="task">White to move and mate.</p>
+        <p class="msg" id="msg" aria-live="polite"></p>
+        <div class="btns">
+          <button class="btn" id="hintBtn" type="button">Hint</button>
+          <button class="btn" id="resetBtn" type="button">Restart</button>
+          <button class="btn" id="solveBtn" type="button" hidden>Show solution</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="rewardView" hidden>
+      <div class="media" id="dlgMedia"></div>
+      <p class="source" id="dlgSource"></p>
+      <p class="caption" id="dlgText"></p>
+      <div class="nav">
+        <button class="btn" id="prevBtn" type="button">‹ Previous</button>
+        <button class="btn" id="replayBtn" type="button">View puzzle</button>
+        <button class="btn" id="nextBtn" type="button">Next ›</button>
+      </div>
+    </section>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="engine.js"></script>
+<script src="raetsel.js"></script>
+<script src="tage.js"></script>
+<script>
+(function(){
+  const PASSWORD_GATE = "schach-adventskalender-passwort-freigeschaltet";
+  const passwordGate = document.getElementById("passwordGate");
+  const passwordForm = document.getElementById("passwordForm");
+  const passwordInput = document.getElementById("passwordInput");
+  const passwordError = document.getElementById("passwordError");
+
+  function unlockPage(){
+    passwordGate.hidden = true;
+  }
+
+  if (sessionStorage.getItem(PASSWORD_GATE) === "1"){
+    unlockPage();
+  } else {
+    setTimeout(() => passwordInput.focus(), 0);
+  }
+
+  passwordForm.addEventListener("submit", event => {
+    event.preventDefault();
+    if (passwordInput.value === "Mylan2202"){
+      sessionStorage.setItem(PASSWORD_GATE, "1");
+      passwordError.textContent = "";
+      unlockPage();
+    } else {
+      passwordError.textContent = "Das Passwort ist falsch.";
+      passwordInput.select();
+    }
+  });
+
+  const S = window.Schach;
+  const CFG = window.KALENDER || {fuer:"For you", jahr:new Date().getFullYear(), tage:[]};
+  const RAETSEL = window.RAETSEL || [];
+  const JAHR = CFG.jahr;
+  const params = new URLSearchParams(location.search);
+  let TEST = params.has("vorschau");
+  const FAKE = params.get("datum");
+  let now = FAKE ? new Date(FAKE + "T12:00:00") : new Date();
+  const VIDEO = /\.(mp4|webm|mov|m4v)$/i;
+  const KEY = "schach-adventskalender-" + JAHR;
+  const FE = "︎";
+  const GLYPH = {k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+    const NAMES = {k:"king",q:"queen",r:"rook",b:"bishop",n:"knight",p:"pawn"};
+
+  document.getElementById("fuer").textContent = CFG.fuer || "For you";
+  document.getElementById("eyebrow").textContent = "Advent Calendar " + JAHR;
+
+  function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify([...solved])); } catch(e){} }
+  let solved = new Set(load());
+
+  const dayInfo = d => (CFG.tage || []).find(t => t.tag === d) || {tag:d};
+  const filesOf = info => { const f = info.dateien || (info.datei ? [info.datei] : []); return Array.isArray(f) ? f : [f]; };
+  const unlockDate = d => new Date(JAHR, 11, d);
+  const isUnlocked = d => TEST || now >= unlockDate(d);
+  const level = d => { const r = RAETSEL[d-1]; return !r ? 0 : Math.min(3, Math.max(1, r.matt - 1)); };
+  const levelGlyph = l => (l === 3 ? "♛" : l === 2 ? "♞" : "♟") + FE;
+
+  // ---------- Kalender ----------
+  const grid = document.getElementById("grid");
+  const lockSvg = '<svg class="lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  const ORDER = [7,18,3,12,24,9,1,15,21,5,11,19,14,2,22,8,17,4,10,23,6,16,13,20];
+
+  function cols(){ const w = grid.clientWidth; return w <= 400 ? 3 : w <= 700 ? 4 : 6; }
+
+  function render(){
+    grid.innerHTML = "";
+    const c = cols();
+    ORDER.forEach((d, i) => {
+      const r = Math.floor(i / c), col = i % c;
+      const b = document.createElement("button");
+      const unlocked = isUnlocked(d), done = solved.has(d) && unlocked;
+      b.className = "door " + ((r + col) % 2 ? "d" : "l") + " " + (!unlocked ? "locked" : done ? "solved" : "ready");
+      b.dataset.day = d;
+      b.setAttribute("aria-label", "Door " + d + (unlocked ? (done ? ", solved" : ", puzzle ready") : ", opens on December " + d));
+      b.innerHTML = '<span class="num">' + d + '</span><span class="pc" aria-hidden="true">' + levelGlyph(level(d)) + '</span>' + (unlocked ? "" : lockSvg);
+      if (done) {
+        const first = filesOf(dayInfo(d)).find(f => !VIDEO.test(f));
+        if (first) {
+          const img = document.createElement("img");
+          img.className = "thumb"; img.alt = ""; img.loading = "lazy"; img.src = first;
+          img.onload = () => b.classList.add("has-thumb");
+          img.onerror = () => img.remove();
+          b.prepend(img);
+        }
+        const cr = document.createElement("span"); cr.className = "crown"; cr.textContent = "♔" + FE; cr.setAttribute("aria-hidden","true");
+        b.appendChild(cr);
+      }
+      b.addEventListener("click", () => onDoor(b, d));
+      grid.appendChild(b);
+    });
+    const n = [...solved].filter(isUnlocked).length;
+    document.getElementById("solvedN").textContent = n;
+    const ti = document.getElementById("todayInfo");
+    const td = now.getMonth() === 11 ? now.getDate() : 0;
+    if (TEST) ti.textContent = "solved";
+    else if (now < unlockDate(1)) ti.textContent = "solved · starts on December 1";
+    else if (td >= 1 && td <= 24 && !solved.has(td)) ti.textContent = "solved · today: door " + td;
+    else ti.textContent = "solved";
+  }
+  let lastCols = 0;
+  addEventListener("resize", () => { if (cols() !== lastCols) { lastCols = cols(); render(); } });
+
+  let toastT;
+  function toast(m){ const t = document.getElementById("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600); }
+
+  function onDoor(b, d){
+    if (!isUnlocked(d)) {
+      b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
+      toast("Door " + d + " opens on December " + d + ".");
+      return;
+    }
+    openDay(d);
+  }
+
+  // ---------- Dialog ----------
+  const dlg = document.getElementById("dlg");
+  const puzzleView = document.getElementById("puzzleView"), rewardView = document.getElementById("rewardView");
+  let current = 0;
+
+  function openDay(d, forcePuzzle){
+    current = d;
+    document.getElementById("dlgBadge").textContent = d;
+    document.getElementById("dlgTitle").textContent = "December " + d;
+    if (solved.has(d) && !forcePuzzle) showReward(d); else startPuzzle(d);
+    if (!dlg.open) dlg.showModal();
+  }
+  function closeDlg(){ stopMedia(); if (dlg.open) dlg.close(); render(); }
+  document.getElementById("closeBtn").addEventListener("click", closeDlg);
+  dlg.addEventListener("click", e => { if (e.target === dlg) closeDlg(); });
+  dlg.addEventListener("cancel", e => { e.preventDefault(); closeDlg(); });
+
+  // ---------- Rätsel ----------
+  const boardEl = document.getElementById("board");
+  const msg = document.getElementById("msg");
+  let P = null;       // aktuelle Stellung
+  let autoSolve = false, startPos = null, need = 1, maxZ = 3, used = 0, sel = -1, lastMove = null, wrong = 0, busy = false, hintSq = -1, mateSq = -1, puzzleDone = false;
+
+  function setMsg(text, cls){ msg.textContent = text; msg.className = "msg" + (cls ? " " + cls : ""); }
+
+  function startPuzzle(d){
+    puzzleView.hidden = false; rewardView.hidden = true; stopMedia();
+    const r = RAETSEL[d-1];
+    if (!r) { setMsg("There is no puzzle for this door.", "bad"); return; }
+    startPos = S.parseFEN(r.fen); P = startPos; need = r.matt; maxZ = r.matt + 1; used = 0; autoSolve = false;
+    sel = -1; lastMove = null; wrong = 0; busy = false; hintSq = -1; mateSq = -1; puzzleDone = solved.has(d);
+    document.getElementById("task").innerHTML = "White to move. Checkmate in " + maxZ + " moves or fewer.";
+    setMsg("Your turn: move 1 of " + maxZ + ".");
+    document.getElementById("solveBtn").hidden = true;
+    document.getElementById("hintBtn").disabled = false;
+    drawBoard();
+  }
+
+  function drawBoard(){
+    boardEl.innerHTML = "";
+    const targets = sel >= 0 ? S.legal(P).filter(m => m.from === sel) : [];
+    for (let i = 0; i < 64; i++) {
+      const r = i >> 3, c = i & 7;
+      const sq = document.createElement("div");
+      sq.className = "sq " + ((r + c) % 2 ? "d" : "l");
+      if (i === sel) sq.classList.add("sel");
+      if (lastMove && (i === lastMove.from || i === lastMove.to)) sq.classList.add("last");
+      if (i === hintSq) sq.classList.add("hint");
+      if (i === mateSq) sq.classList.add("mate");
+      sq.setAttribute("role", "gridcell");
+      const p = P.b[i];
+      sq.setAttribute("aria-label", S.sqName(i) + (p ? " " + (S.colorOf(p) === "w" ? "white " : "black ") + NAMES[p.toLowerCase()] : ""));
+      if (p) { const s = document.createElement("span"); s.className = "p " + S.colorOf(p); s.textContent = GLYPH[p.toLowerCase()] + FE; sq.appendChild(s); }
+      const t = targets.find(m => m.to === i);
+      if (t) { const m = document.createElement("span"); m.className = p ? "ring" : "dot"; sq.appendChild(m); }
+      if (r === 7) { const f = document.createElement("span"); f.className = "cr f"; f.textContent = "abcdefgh"[c]; sq.appendChild(f); }
+      if (c === 0) { const f = document.createElement("span"); f.className = "cr r"; f.textContent = 8 - r; sq.appendChild(f); }
+      sq.addEventListener("click", () => onSquare(i));
+      boardEl.appendChild(sq);
+    }
+  }
+
+  function onSquare(i){
+    if (busy || puzzleDone && mateSq >= 0) return;
+    const p = P.b[i];
+    if (sel >= 0) {
+      const mv = S.legal(P).filter(m => m.from === sel && m.to === i);
+      if (mv.length) { const m = mv.find(x => !x.promo || x.promo === "q"); sel = -1; return tryMove(m); }
+    }
+    if (p && S.colorOf(p) === "w" && P.turn === "w") sel = (sel === i ? -1 : i);
+    else sel = -1;
+    drawBoard();
+  }
+
+  function tryMove(m){
+    P = S.make(P, m); lastMove = m; hintSq = -1; used++;
+    drawBoard();
+    if (S.isMate(P)) return win();
+    busy = true;
+    const left = maxZ - used;
+    const replies = S.legal(P);
+    if (!replies.length) { // Patt
+      setMsg("Stalemate! Black has no legal moves but is not in check. That does not count.", "bad");
+      return fail(1800);
+    }
+    setMsg("Black is thinking …");
+    setTimeout(() => {
+      // Schwarz verteidigt sich so gut wie möglich
+      let best = replies[0], bestN = Infinity;
+      if (left > 0) best = defend(P, replies, left);
+      else {
+        const caps = replies.filter(r => P.b[r.to]);
+        best = (caps.length ? caps : replies)[0];
+      }
+      P = S.make(P, best); lastMove = best;
+      drawBoard();
+      if (left <= 0) {
+        setMsg("No checkmate in " + maxZ + " moves. Try again!", "bad");
+        return fail(1600);
+      }
+      busy = false;
+      setMsg("Your turn: move " + (used + 1) + " of " + maxZ + ".");
+      if (autoSolve) setTimeout(solveStep, 500);
+    }, 650);
+  }
+
+  // Schwarz sucht die Antwort, nach der Weiß am schwersten matt setzen kann (bis 2 Züge vorausgeschaut)
+  function defend(pos, replies, left){
+    const until = Date.now() + 1500;
+    let cands = replies.map(r => ({ r, p: S.make(pos, r) }));
+    const no1 = cands.filter(c => !S.firstMate(c.p, 1));
+    if (!no1.length) return cands[0].r;
+    cands = no1;
+    if (left >= 2) {
+      const no2 = [];
+      for (const c of cands) { if (Date.now() > until) break; if (!S.firstMate(c.p, 2, until)) no2.push(c); }
+      if (no2.length) cands = no2;
+    }
+    const caps = cands.filter(c => pos.b[c.r.to]);
+    return (caps.length ? caps : cands)[0].r;
+  }
+
+  function fail(ms){
+    wrong++;
+    if (wrong >= 3) document.getElementById("solveBtn").hidden = false;
+    setTimeout(() => { const w = wrong; startPuzzle(current); wrong = w; if (w >= 3) document.getElementById("solveBtn").hidden = false; }, ms);
+  }
+
+  function win(){
+    busy = true;
+    mateSq = S.kingSq(P.b, "b");
+    drawBoard();
+    setMsg("Checkmate! ♚" + FE + " Well done.", "ok");
+    if (!solved.has(current)) { solved.add(current); save(); }
+    setTimeout(() => { busy = false; showReward(current); }, 1300);
+  }
+
+  document.getElementById("resetBtn").addEventListener("click", () => { startPuzzle(current); });
+  function bestMove(){
+    const r = RAETSEL[current-1];
+    if (used === 0 && r && r.loesung) { const m = S.legal(P).find(x => S.sqName(x.from) + S.sqName(x.to) === r.loesung.slice(0,4)); if (m) return m; }
+    const until = Date.now() + 2500;
+    for (let n = 1; n <= Math.min(maxZ - used, 3); n++) { const m = S.firstMate(P, n, until); if (m) return m; }
+    return null;
+  }
+  document.getElementById("hintBtn").addEventListener("click", () => {
+    if (busy) return;
+    const m = bestMove();
+    if (!m) { setMsg("There is no quick way to win from here. Tap “Restart”.", "bad"); return; }
+    hintSq = m.from; sel = -1; drawBoard();
+    const p = P.b[m.from];
+    setMsg("Hint: move the " + NAMES[p.toLowerCase()] + " on " + S.sqName(m.from) + ".");
+  });
+  function solveStep(){
+    let m = bestMove();
+    if (!m) { const w = wrong; startPuzzle(current); wrong = w; autoSolve = true; m = bestMove(); }
+    if (m) { const pr = m.promo; tryMove(pr && pr !== "q" ? m : m); }
+  }
+  document.getElementById("solveBtn").addEventListener("click", () => {
+    if (busy) return;
+    autoSolve = true; solveStep();
+  });
+
+  // ---------- Belohnung ----------
+  const media = document.getElementById("dlgMedia");
+  let gal = [], gi = 0;
+  function stopMedia(){ media.querySelectorAll("video").forEach(v => v.pause()); }
+
+  function showReward(d){
+    puzzleView.hidden = true; rewardView.hidden = false;
+    const info = dayInfo(d);
+    const cap = document.getElementById("dlgText");
+    cap.textContent = info.text || ""; cap.hidden = !info.text;
+    const rz = RAETSEL[d-1];
+    const src = document.getElementById("dlgSource");
+    src.textContent = rz && rz.name ? "Puzzle: " + rz.name : ""; src.hidden = !src.textContent;
+    gal = filesOf(info); gi = 0; showItem();
+    const list = [...solved].filter(isUnlocked).sort((a,b) => a-b), idx = list.indexOf(d);
+    document.getElementById("prevBtn").disabled = idx <= 0;
+    document.getElementById("nextBtn").disabled = idx < 0 || idx >= list.length - 1;
+  }
+  function showItem(){
+    stopMedia(); media.innerHTML = "";
+    const file = gal[gi];
+    const missing = () => {
+      media.querySelectorAll(".missing,img,video").forEach(n => n.remove());
+      const m = document.createElement("div"); m.className = "missing";
+      m.innerHTML = 'This file is missing: <code></code><br>Put it in the <code>bilder</code> folder and check the name in <code>tage.js</code>.';
+      m.querySelector("code").textContent = file || "(keine angegeben)";
+      media.prepend(m);
+    };
+    if (!file) {
+      const m = document.createElement("div"); m.className = "missing";
+      m.innerHTML = 'No picture has been added for this door yet.<br>Add it in <code>tage.js</code>.';
+      media.appendChild(m);
+    }
+    else if (VIDEO.test(file)) { const v = document.createElement("video"); v.controls = true; v.playsInline = true; v.autoplay = true; v.src = file; v.onerror = missing; media.appendChild(v); }
+    else { const img = document.createElement("img"); img.alt = "Memory for December " + current; img.src = file; img.onerror = missing; media.appendChild(img); }
+    if (gal.length > 1) {
+      const mk = (cls, label, txt, dir) => {
+        const b = document.createElement("button"); b.className = "gal " + cls; b.type = "button"; b.setAttribute("aria-label", label); b.textContent = txt;
+        b.disabled = dir < 0 ? gi === 0 : gi === gal.length - 1;
+        b.addEventListener("click", e => { e.stopPropagation(); gi += dir; showItem(); });
+        media.appendChild(b);
+      };
+      mk("gal-prev", "Previous picture", "‹", -1); mk("gal-next", "Next picture", "›", 1);
+      const c = document.createElement("div"); c.className = "gal-count";
+      c.innerHTML = gal.map((_, i) => `<i class="${i === gi ? "on" : ""}"></i>`).join("");
+      media.appendChild(c);
+    }
+  }
+  let sx = null;
+  media.addEventListener("touchstart", e => { sx = e.touches[0].clientX; }, {passive:true});
+  media.addEventListener("touchend", e => {
+    if (sx === null || gal.length < 2) return;
+    const dx = e.changedTouches[0].clientX - sx; sx = null;
+    if (Math.abs(dx) < 50) return;
+    const n = gi + (dx < 0 ? 1 : -1);
+    if (n >= 0 && n < gal.length) { gi = n; showItem(); }
+  });
+  document.addEventListener("keydown", e => {
+    if (!dlg.open || rewardView.hidden || gal.length < 2) return;
+    if (e.key === "ArrowRight" && gi < gal.length - 1) { gi++; showItem(); }
+    if (e.key === "ArrowLeft" && gi > 0) { gi--; showItem(); }
+  });
+  document.getElementById("prevBtn").addEventListener("click", () => { const l = [...solved].filter(isUnlocked).sort((a,b)=>a-b); const i = l.indexOf(current); if (i > 0) openDay(l[i-1]); });
+  document.getElementById("nextBtn").addEventListener("click", () => { const l = [...solved].filter(isUnlocked).sort((a,b)=>a-b); const i = l.indexOf(current); if (i < l.length-1) openDay(l[i+1]); });
+  document.getElementById("replayBtn").addEventListener("click", () => openDay(current, true));
+
+  // ---------- Testleiste ----------
+  if (CFG.testleiste) {
+    const bar = document.createElement("div"); bar.className = "testbar";
+    let opts = '<option value="heute">Heute (echtes Datum)</option><option value="alle">Alle Türchen offen</option>';
+    for (let d = 1; d <= 26; d++) opts += `<option value="${d}">So tun, als wäre der ${d}.12.</option>`;
+    bar.innerHTML = '<b>Testmodus</b><select aria-label="Testdatum">' + opts + '</select><button type="button">Fortschritt zurücksetzen</button>';
+    document.body.prepend(bar);
+    const selEl = bar.querySelector("select"); selEl.value = "alle";
+    const apply = () => { const v = selEl.value; TEST = v === "alle"; now = (v === "heute" || v === "alle") ? new Date() : new Date(JAHR, 11, +v, 12); render(); };
+    selEl.addEventListener("change", apply);
+    bar.querySelector("button").addEventListener("click", () => { solved = new Set(); save(); render(); });
+    apply();
+  }
+
+  lastCols = cols();
+  render();
+})();
+</script>
+</body>
+</html>
